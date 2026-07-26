@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TOEIC900 Daily Trainer</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1A237E">
+    <style>
+        :root {
+            --primary: #1A237E;
+            --primary-light: #534BAE;
+            --secondary: #E8EAF6;
+            --text-main: #333333;
+            --text-light: #666666;
+            --bg-color: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --success: #4CAF50;
+            --error: #F44336;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', 'Helvetica Neue', Arial, 'Hiragino Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        /* App Bar */
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        /* Container */
+        .container {
+            padding: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Views */
+        .view { display: none; animation: fadeIn 0.3s; }
+        .view.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        /* Dashboard Grid */
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px 8px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .stat-icon { font-size: 1.5rem; margin-bottom: 4px; }
+        .stat-value { font-size: 1.2rem; font-weight: bold; color: var(--primary); }
+        .stat-label { font-size: 0.75rem; color: var(--text-light); }
+
+        /* Buttons */
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 12px;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .btn:active { transform: scale(0.98); }
+        .btn-icon { margin-right: 12px; font-size: 1.3rem; }
+        
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-secondary { background: var(--secondary); color: var(--primary); }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        
+        .btn:disabled { background: #cccccc; color: #666666; cursor: not-allowed; box-shadow: none; }
+
+        /* Quiz UI */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            font-weight: bold;
+            color: var(--text-light);
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 24px;
+        }
+
+        .choice-btn {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            margin-bottom: 12px;
+            background: white;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .choice-btn:active { background: #F5F5F5; }
+        .choice-btn.correct { background: var(--success); border-color: var(--success); color: white; }
+        .choice-btn.incorrect { background: var(--error); border-color: var(--error); color: white; }
+        .choice-btn:disabled { cursor: default; }
+
+        /* Explanation */
+        .explanation-card {
+            display: none;
+            margin-top: 24px;
+            border-top: 1px solid #EEEEEE;
+            padding-top: 16px;
+        }
+        
+        .explanation-card.active { display: block; animation: fadeIn 0.4s; }
+        
+        .result-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 16px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .badge-correct { background: var(--success); }
+        .badge-incorrect { background: var(--error); }
+
+        .exp-section { margin-bottom: 12px; }
+        .exp-title { font-weight: bold; color: var(--primary); font-size: 0.9rem; margin-bottom: 4px; }
+        .exp-text { font-size: 0.95rem; color: var(--text-main); }
+
+        /* Lists for Stats */
+        .stat-list { list-style: none; }
+        .stat-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #EEEEEE;
+        }
+        .stat-list li:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+    <header>TOEIC900 Daily Trainer</header>
+
+    <div class="container">
+        <!-- ホーム画面 -->
+        <div id="view-home" class="view active">
+            <div class="dashboard-stats">
+                <div class="stat-box">
+                    <div class="stat-icon">🔥</div>
+                    <div class="stat-value" id="dash-streak">0</div>
+                    <div class="stat-label">継続日数</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-value" id="dash-accuracy">0%</div>
+                    <div class="stat-label">正答率</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">📚</div>
+                    <div class="stat-value" id="dash-review">0</div>
+                    <div class="stat-label">復習問題</div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="startQuiz('today')">
+                <span class="btn-icon">🎯</span> 今日の10問
+            </button>
+            <button class="btn btn-secondary" onclick="startQuiz('new')">
+                <span class="btn-icon">🔄</span> 新しい10問
+            </button>
+            <button class="btn btn-secondary" onclick="startQuiz('review')">
+                <span class="btn-icon">📖</span> 復習モード
+            </button>
+            <button class="btn btn-outline" onclick="showView('view-stats')">
+                <span class="btn-icon">📊</span> 成績
+            </button>
+        </div>
+
+        <!-- 問題画面 -->
+        <div id="view-quiz" class="view">
+            <div class="card">
+                <div class="quiz-header">
+                    <span id="quiz-progress">Q1 / 10</span>
+                    <span id="quiz-mode-label">通常モード</span>
+                </div>
+                <div class="question-text" id="quiz-question"></div>
+                <div id="quiz-choices"></div>
+                
+                <div id="quiz-explanation" class="explanation-card">
+                    <div id="result-mark" class="result-badge">○ 正解</div>
+                    <div class="exp-section">
+                        <div class="exp-title">正解</div>
+                        <div class="exp-text" id="exp-answer"></div>
+                    </div>
+                    <div class="exp-section">
+                        <div class="exp-title">文法・解説</div>
+                        <div class="exp-text" id="exp-grammar"></div>
+                    </div>
+                    <div class="exp-section">
+                        <div class="exp-title">覚え方・ポイント</div>
+                        <div class="exp-text" id="exp-tip"></div>
+                    </div>
+                    <div class="exp-section">
+                        <div class="exp-title">なぜ他が違うか</div>
+                        <div class="exp-text" id="exp-wrong"></div>
+                    </div>
+                    <button class="btn btn-primary" style="margin-top:16px" onclick="nextQuestion()" id="btn-next">次へ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 結果画面 -->
+        <div id="view-result" class="view">
+            <div class="card" style="text-align: center;">
+                <h2 style="margin-bottom: 16px; color: var(--primary);">セッション完了！</h2>
+                <div style="font-size: 3rem; margin-bottom: 16px;">
+                    <span id="result-score">0</span> / <span id="result-total">10</span>
+                </div>
+                <p style="margin-bottom: 24px; color: var(--text-light);">お疲れ様でした！間違えた問題は復習リストに追加されました。</p>
+                <button class="btn btn-primary" onclick="showView('view-home')">ホームへ戻る</button>
+            </div>
+        </div>
+
+        <!-- 成績画面 -->
+        <div id="view-stats" class="view">
+            <div class="card">
+                <h2 style="margin-bottom: 16px; color: var(--primary);">📊 学習成績</h2>
+                <ul class="stat-list">
+                    <li><span>継続日数</span><strong id="stat-streak">0 日</strong></li>
+                    <li><span>累計回答数</span><strong id="stat-answered">0 問</strong></li>
+                    <li><span>累計正解数</span><strong id="stat-correct">0 問</strong></li>
+                    <li><span>正答率</span><strong id="stat-accuracy">0 %</strong></li>
+                    <li><span>復習が必要な問題</span><strong id="stat-review-count">0 問</strong></li>
+                </ul>
+            </div>
+            <button class="btn btn-outline" onclick="showView('view-home')">戻る</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 問題データ (JSON形式) ---
+        // ※実際にはここに300〜500問を追加します。今回はテスト用の良問です。
+        const questionsDB = [
+            { id: 1, part: "Part5", category: "Grammar", level: 900,
+              question: "The board of directors requested that the revised budget proposal ----- submitted by Friday.",
+              choices: ["is", "be", "was", "has been"], answer: 1, // 0-indexed: "be"
+              explanation: "require, request, suggestなどの提案・要求を表す動詞の後のthat節では、動詞の原形（仮定法現在）が使われます。",
+              tip: "「提案・要求・決定のthat節内は原形」と暗記！",
+              wrong: "A, C, Dは時制が変化しているため不可。" },
+            { id: 2, part: "Part5", category: "Vocabulary", level: 900,
+              question: "Given the ----- nature of the negotiations, all documents must be kept highly confidential.",
+              choices: ["delicate", "delicately", "delicacy", "delicatessen"], answer: 0,
+              explanation: "空欄の後ろの名詞natureを修飾する形容詞が必要です。",
+              tip: "delicate nature = 機密性の高い性質（頻出コロケーション）",
+              wrong: "Bは副詞、Cは名詞、Dは名詞（食品店）です。" },
+            { id: 3, part: "Part5", category: "Grammar", level: 900,
+              question: "----- had Mr. Chang entered the conference room when the presentation began.",
+              choices: ["Hardly", "Soon", "Quickly", "Whenever"], answer: 0,
+              explanation: "否定語(Hardly)が文頭に出たことによる倒置(had + S + 過去分詞)が起きています。",
+              tip: "Hardly had S Vpp when/before SV = Sが〜した途端に…した",
+              wrong: "他の選択肢では倒置構文を作りません。" },
+            { id: 4, part: "Part5", category: "Grammar", level: 900,
+              question: "Employees are expected to adhere to the safety guidelines ----- of their position in the company.",
+              choices: ["regardless", "in spite", "despite", "although"], answer: 0,
+              explanation: "後ろにofが続くため、regardless of (〜に関わらず)が正解です。",
+              tip: "regardless of 〜 = 〜に関係なく。TOEIC Part5の鉄板です。",
+              wrong: "Bは in spite of であれば可。Cは of を伴わず despite 명사 の形をとります。Dは接続詞です。" },
+            { id: 5, part: "Part5", category: "Vocabulary", level: 900,
+              question: "The CEO was ----- to accept the merger proposal without consulting the legal team first.",
+              choices: ["reluctant", "opposed", "objected", "denied"], answer: 0,
+              explanation: "be reluctant to do = 〜することに気が進まない",
+              tip: "reluctantはto不定詞を伴います。opposedは to + 名詞/ing です。",
+              wrong: "B, Cは自動詞ベースで to 名詞 を取ります。Dは他動詞です。" },
+            { id: 6, part: "Part5", category: "Grammar", level: 900,
+              question: "The new software is vastly superior ----- the older version we have been using for years.",
+              choices: ["than", "over", "to", "from"], answer: 2,
+              explanation: "ラテン語比較級 (superior, inferior, prior) は than ではなく to を使います。",
+              tip: "superior to 〜 = 〜より優れている",
+              wrong: "比較の意味からAを選びがちですが誤りです。" },
+            { id: 7, part: "Part5", category: "Vocabulary", level: 900,
+              question: "The marketing director attributes the recent surge in sales ----- the successful social media campaign.",
+              choices: ["for", "with", "by", "to"], answer: 3,
+              explanation: "attribute A to B = A(結果)をB(原因)のおかげとする",
+              tip: "attribute A to B は頻出表現。toは前置詞です。",
+              wrong: "他の前置詞はattributeと結びつきません。" },
+            { id: 8, part: "Part5", category: "Grammar", level: 900,
+              question: "Those ----- in participating in the workshop should sign up by the end of the week.",
+              choices: ["interest", "interested", "interesting", "interests"], answer: 1,
+              explanation: "Those (who are) interested in... の関係代名詞＋be動詞の省略形です。",
+              tip: "Those interested in = 〜に興味がある人々。そのまま覚えましょう。",
+              wrong: "人を主語に感情を表す場合は過去分詞(interested)になります。" },
+            { id: 9, part: "Part5", category: "Grammar", level: 900,
+              question: "Had the management realized the flaw in the design, they ----- the product launch.",
+              choices: ["delayed", "would delay", "would have delayed", "will delay"], answer: 2,
+              explanation: "仮定法過去完了の倒置（If the management had realized...）です。帰結節は would have Vpp になります。",
+              tip: "Had S Vpp, S would have Vpp. （もし〜だったら、…だっただろうに）",
+              wrong: "A, B, Dは時制が合っていません。" },
+            { id: 10, part: "Part5", category: "Vocabulary", level: 900,
+              question: "Due to the unexpected storm, the flight to London has been ----- until further notice.",
+              choices: ["suspended", "expired", "abandoned", "resigned"], answer: 0,
+              explanation: "suspend = 一時停止する、見合わせる",
+              tip: "交通機関の運行見合わせや、計画の一時停止によく使われます。",
+              wrong: "B:期限切れになる, C:放棄する, D:辞職する" }
+        ];
+
+        // --- 2. 状態管理 (State & LocalStorage) ---
+        let state = {
+            streak: 0,
+            lastLoginDate: "",
+            totalAnswered: 0,
+            totalCorrect: 0,
+            reviewList: [], // 間違えた問題のID配列
+            seenIds: []     // 出題済みの問題ID
+        };
+
+        let currentQuiz = [];
+        let currentQuestionIndex = 0;
+        let sessionScore = 0;
+        let currentMode = 'normal'; // 'normal' | 'review'
+
+        function loadState() {
+            const saved = localStorage.getItem('toeic900_state');
+            if (saved) {
+                state = { ...state, ...JSON.parse(saved) };
+            }
+            updateStreak();
+        }
+
+        function saveState() {
+            localStorage.setItem('toeic900_state', JSON.stringify(state));
+            updateDashboardUI();
+        }
+
+        // 継続日数の更新ロジック
+        function updateStreak() {
+            const today = new Date().toDateString();
+            if (state.lastLoginDate !== today) {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                
+                if (state.lastLoginDate === yesterday.toDateString()) {
+                    state.streak += 1;
+                } else {
+                    state.streak = 1; // 途切れたら1から
+                }
+                state.lastLoginDate = today;
+                saveState();
+            }
+            updateDashboardUI();
+        }
+
+        // --- 3. UI更新 ---
+        function updateDashboardUI() {
+            // Home
+            document.getElementById('dash-streak').textContent = state.streak;
+            const accuracy = state.totalAnswered === 0 ? 0 : Math.round((state.totalCorrect / state.totalAnswered) * 100);
+            document.getElementById('dash-accuracy').textContent = accuracy + "%";
+            document.getElementById('dash-review').textContent = state.reviewList.length;
+
+            // Stats View
+            document.getElementById('stat-streak').textContent = state.streak + " 日";
+            document.getElementById('stat-answered').textContent = state.totalAnswered + " 問";
+            document.getElementById('stat-correct').textContent = state.totalCorrect + " 問";
+            document.getElementById('stat-accuracy').textContent = accuracy + " %";
+            document.getElementById('stat-review-count').textContent = state.reviewList.length + " 問";
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // --- 4. クイズロジック ---
+        function startQuiz(type) {
+            currentMode = type === 'review' ? 'review' : 'normal';
+            currentQuiz = [];
+            
+            if (currentMode === 'review') {
+                if (state.reviewList.length === 0) {
+                    alert("復習する問題がありません。すばらしい！");
+                    return;
+                }
+                // 復習リストから最大10問取得
+                const reviewQuestions = questionsDB.filter(q => state.reviewList.includes(q.id));
+                currentQuiz = reviewQuestions.sort(() => 0.5 - Math.random()).slice(0, 10);
+            } else {
+                // 通常モード（できるだけ未出題を優先して10問ランダム）
+                let unseen = questionsDB.filter(q => !state.seenIds.includes(q.id));
+                // 未出題が10問未満なら、全問題からランダム（実際の運用では出題済みをリセットなど）
+                let pool = unseen.length >= 10 ? unseen : questionsDB; 
+                currentQuiz = pool.sort(() => 0.5 - Math.random()).slice(0, 10);
+            }
+
+            currentQuestionIndex = 0;
+            sessionScore = 0;
+            document.getElementById('quiz-mode-label').textContent = currentMode === 'review' ? '復習モード' : '通常モード';
+            
+            renderQuestion();
+            showView('view-quiz');
+        }
+
+        function renderQuestion() {
+            const q = currentQuiz[currentQuestionIndex];
+            document.getElementById('quiz-progress').textContent = `Q ${currentQuestionIndex + 1} / ${currentQuiz.length}`;
+            document.getElementById('quiz-question').textContent = q.question;
+            
+            const choicesDiv = document.getElementById('quiz-choices');
+            choicesDiv.innerHTML = '';
+            
+            // 解説エリアを隠す
+            document.getElementById('quiz-explanation').classList.remove('active');
+
+            q.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = `${String.fromCharCode(65 + index)}. ${choice}`;
+                btn.onclick = () => handleAnswer(index, btn);
+                choicesDiv.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, clickedBtn) {
+            const q = currentQuiz[currentQuestionIndex];
+            const isCorrect = (selectedIndex === q.answer);
+            
+            // ボタンのスタイル更新
+            const buttons = document.querySelectorAll('.choice-btn');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.answer) btn.classList.add('correct');
+                else if (idx === selectedIndex && !isCorrect) btn.classList.add('incorrect');
+            });
+
+            // 統計更新
+            state.totalAnswered++;
+            if (!state.seenIds.includes(q.id)) state.seenIds.push(q.id);
+
+            if (isCorrect) {
+                state.totalCorrect++;
+                sessionScore++;
+                // 復習モードで正解したらリストから削除
+                if (currentMode === 'review') {
+                    state.reviewList = state.reviewList.filter(id => id !== q.id);
+                }
+            } else {
+                // 不正解なら復習リストに追加（重複防止）
+                if (!state.reviewList.includes(q.id)) {
+                    state.reviewList.push(q.id);
+                }
+            }
+            saveState();
+
+            // 解説表示
+            const expMark = document.getElementById('result-mark');
+            if (isCorrect) {
+                expMark.textContent = '○ 正解！';
+                expMark.className = 'result-badge badge-correct';
+            } else {
+                expMark.textContent = '× 不正解';
+                expMark.className = 'result-badge badge-incorrect';
+            }
+
+            document.getElementById('exp-answer').textContent = `${String.fromCharCode(65 + q.answer)}. ${q.choices[q.answer]}`;
+            document.getElementById('exp-grammar').innerHTML = q.explanation;
+            document.getElementById('exp-tip').innerHTML = q.tip;
+            document.getElementById('exp-wrong').innerHTML = q.wrong;
+            
+            document.getElementById('quiz-explanation').classList.add('active');
+            
+            // スクロールして解説を見やすくする
+            setTimeout(() => {
+                document.getElementById('quiz-explanation').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentQuiz.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('result-score').textContent = sessionScore;
+            document.getElementById('result-total').textContent = currentQuiz.length;
+            showView('view-result');
+        }
+
+        // --- 5. 初期化とPWA登録 ---
+        window.onload = () => {
+            loadState();
+            
+            // Service Worker Registration
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./service-worker.js')
+                .then(() => console.log("Service Worker Registered"))
+                .catch(err => console.log("Service Worker Failed", err));
+            }
+        };
+    </script>
+</body>
+</html>
